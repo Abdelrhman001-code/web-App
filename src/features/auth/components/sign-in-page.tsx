@@ -3,6 +3,65 @@
 import { useState, type FormEvent } from "react";
 import { Mail, Sparkles, UserRound } from "lucide-react";
 
+type BackgroundParticle = {
+  id: string;
+  left: string;
+  size: number;
+  delaySeconds: number;
+  durationSeconds: number;
+};
+
+/** Decorative motes drifting up the backdrop; negative delays stagger them mid-cycle on first paint. */
+const backgroundParticles: readonly BackgroundParticle[] = [
+  { id: "mote-1", left: "6%", size: 5, delaySeconds: -2, durationSeconds: 26 },
+  {
+    id: "mote-2",
+    left: "15%",
+    size: 3,
+    delaySeconds: -11,
+    durationSeconds: 32,
+  },
+  { id: "mote-3", left: "24%", size: 6, delaySeconds: -6, durationSeconds: 22 },
+  {
+    id: "mote-4",
+    left: "33%",
+    size: 4,
+    delaySeconds: -17,
+    durationSeconds: 30,
+  },
+  { id: "mote-5", left: "42%", size: 3, delaySeconds: -9, durationSeconds: 24 },
+  {
+    id: "mote-6",
+    left: "51%",
+    size: 5,
+    delaySeconds: -21,
+    durationSeconds: 34,
+  },
+  { id: "mote-7", left: "60%", size: 4, delaySeconds: -4, durationSeconds: 28 },
+  {
+    id: "mote-8",
+    left: "69%",
+    size: 6,
+    delaySeconds: -14,
+    durationSeconds: 23,
+  },
+  { id: "mote-9", left: "78%", size: 3, delaySeconds: -8, durationSeconds: 31 },
+  {
+    id: "mote-10",
+    left: "87%",
+    size: 4,
+    delaySeconds: -19,
+    durationSeconds: 27,
+  },
+  {
+    id: "mote-11",
+    left: "94%",
+    size: 5,
+    delaySeconds: -12,
+    durationSeconds: 35,
+  },
+];
+
 export function SignInPage() {
   const [message, setMessage] = useState("");
 
@@ -13,8 +72,27 @@ export function SignInPage() {
 
   return (
     <main className="auth-page">
-      <div className="auth-ambient auth-ambient-one" aria-hidden="true" />
-      <div className="auth-ambient auth-ambient-two" aria-hidden="true" />
+      <div className="auth-backdrop" aria-hidden="true">
+        <div className="auth-aurora auth-aurora-one" />
+        <div className="auth-aurora auth-aurora-two" />
+        <div className="auth-aurora auth-aurora-three" />
+        <div className="auth-grid" />
+        <div className="auth-particles">
+          {backgroundParticles.map((particle) => (
+            <span
+              key={particle.id}
+              className="auth-particle"
+              style={{
+                left: particle.left,
+                width: particle.size,
+                height: particle.size,
+                animationDelay: `${particle.delaySeconds}s`,
+                animationDuration: `${particle.durationSeconds}s`,
+              }}
+            />
+          ))}
+        </div>
+      </div>
 
       <section className="auth-card" aria-labelledby="sign-in-heading">
         <header className="auth-header">
@@ -23,9 +101,7 @@ export function SignInPage() {
           </div>
           <p className="auth-brand-name">Support AI Manager</p>
           <h1 id="sign-in-heading">Welcome back</h1>
-          <p className="auth-subtitle">
-            Sign in to continue to your account.
-          </p>
+          <p className="auth-subtitle">Sign in to continue to your account.</p>
         </header>
 
         <form className="auth-form" onSubmit={handleSubmit}>

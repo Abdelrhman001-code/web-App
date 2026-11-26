@@ -14,8 +14,19 @@ describe("SignInPage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 
-    expect(
-      screen.getByRole("status").textContent,
-    ).toBe("Sign-in is not connected yet. Please check back soon.");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Sign-in is not connected yet. Please check back soon.",
+    );
+  });
+
+  it("keeps the animated backdrop out of the accessibility tree", () => {
+    const { container } = render(<SignInPage />);
+    const backdrop = container.querySelector(".auth-backdrop");
+
+    expect(backdrop).not.toBeNull();
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop?.querySelectorAll("[role], a, button, input")).toHaveLength(
+      0,
+    );
   });
 });
