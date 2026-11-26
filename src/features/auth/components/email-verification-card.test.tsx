@@ -1,8 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  requestEmailVerification,
+  verifyEmailCode,
+} from "../services/auth-service";
 import { EmailVerificationCard } from "./email-verification-card";
 
+vi.mock("../services/auth-service", () => ({
+  requestEmailVerification: vi.fn(),
+  verifyEmailCode: vi.fn(),
+}));
+
 describe("EmailVerificationCard", () => {
+  beforeEach(() => {
+    vi.mocked(requestEmailVerification).mockResolvedValue(undefined);
+    vi.mocked(verifyEmailCode).mockResolvedValue(undefined);
+  });
+
   it("greets the user, shows the recipient email, and focuses the first code field", () => {
     render(
       <EmailVerificationCard
@@ -19,10 +33,10 @@ describe("EmailVerificationCard", () => {
     expect(
       screen.getByRole("heading", { name: "Verify your email" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Digit 1 of 5")).toHaveFocus();
+    expect(screen.getByLabelText("Digit 1 of 6")).toHaveFocus();
   });
 
-  it("advances through the fields while typing and verifies a complete code", () => {
+  it("advances through the fields and submits a complete code to Supabase", async () => {
     render(
       <EmailVerificationCard
         email="taylor@example.com"
@@ -31,7 +45,7 @@ describe("EmailVerificationCard", () => {
       />,
     );
 
-    const codeFields = [1, 2, 3, 4, 5 , 6].map((digit) =>
+    const codeFields = [1, 2, 3, 4, 5, 6].map((digit) =>
       screen.getByLabelText(`Digit ${digit} of 6`),
     );
     codeFields.forEach((field) => {
@@ -39,11 +53,48 @@ describe("EmailVerificationCard", () => {
     });
 
     expect(codeFields[5]).toHaveFocus();
+    expect(codeFields[0]).toHaveClass("auth-otp-field-filled");
     fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
 
-    expect(screen.getByRole("status").textContent).toBe(
-      "Email verification is not connected yet. Please check back soon.",
+    await waitFor(() => {
+      expect(verifyEmailCode).toHaveBeenCalledWith(
+        "taylor@example.com",
+        "444444",
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Email verification successful.",
+      );
+    });
+  });
+
+  it("displays the Supabase verification failure at the top of the card", async () => {
+    vi.mocked(verifyEmailCode).mockRejectedValue(
+      new Error("Token has expired or is invalid"),
     );
+    render(
+      <EmailVerificationCard
+        email="taylor@example.com"
+        name="Taylor"
+        onUseDifferentEmail={vi.fn()}
+      />,
+    );
+
+    for (let digit = 1; digit <= 6; digit += 1) {
+      fireEvent.change(screen.getByLabelText(`Digit ${digit} of 6`), {
+        target: { value: "4" },
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent(
+      "Email verification failed: Token has expired or is invalid",
+    );
+    expect(
+      status.compareDocumentPosition(
+        screen.getByRole("heading", { name: "Verify your email" }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("asks for the missing digits when the code is incomplete", () => {
@@ -55,18 +106,18 @@ describe("EmailVerificationCard", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Digit 1 of 5"), {
+    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), {
       target: { value: "4" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
 
     expect(screen.getByRole("status").textContent).toBe(
-      "Enter the 5-digit code from your email to continue.",
+      "Enter the 6-digit code from your email to continue.",
     );
-    expect(screen.getByLabelText("Digit 2 of 5")).toHaveFocus();
+    expect(screen.getByLabelText("Digit 2 of 6")).toHaveFocus();
   });
 
-  it("fills every field from a pasted code and clears them on resend", () => {
+  it("fills every field from a pasted code and clears them after a successful resend", async () => {
     render(
       <EmailVerificationCard
         email="taylor@example.com"
@@ -75,11 +126,11 @@ describe("EmailVerificationCard", () => {
       />,
     );
 
-    const codeFields = [1, 2, 3, 4, 5 , 6].map((digit) =>
+    const codeFields = [1, 2, 3, 4, 5, 6].map((digit) =>
       screen.getByLabelText(`Digit ${digit} of 6`),
     );
     fireEvent.paste(screen.getByLabelText("Digit 3 of 6"), {
-      clipboardData: { getData: () => "92831" },
+      clipboardData: { getData: () => "928314" },
     });
 
     expect(codeFields[0]).toHaveValue("9");
@@ -91,12 +142,18 @@ describe("EmailVerificationCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
 
+    await waitFor(() => {
+      expect(requestEmailVerification).toHaveBeenCalledWith(
+        "Taylor",
+        "taylor@example.com",
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "A new code has been sent to taylor@example.com.",
+      );
+    });
     codeFields.forEach((field) => {
       expect(field).toHaveValue("");
     });
-    expect(screen.getByRole("status").textContent).toBe(
-      "A new code has been sent to taylor@example.com.",
-    );
   });
 
   it("signals the parent when the user wants a different email", () => {

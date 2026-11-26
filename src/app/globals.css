@@ -340,6 +340,10 @@ body {
   text-align: center;
 }
 
+.auth-status-top {
+  margin: 0 0 16px;
+}
+
 .auth-footer {
   display: flex;
   flex-wrap: wrap;

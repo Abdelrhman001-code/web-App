@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mail, Sparkles, UserRound } from "lucide-react";
+import { requestEmailVerification } from "../services/auth-service";
 import { EmailVerificationCard } from "./email-verification-card";
 
 type BackgroundParticle = {
@@ -69,6 +70,8 @@ export function SignInPage() {
   const [step, setStep] = useState<AuthStep>("credentials");
   const [submittedName, setSubmittedName] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState("");
+  const [status, setStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -77,15 +80,30 @@ export function SignInPage() {
     }
   }, [step]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    setSubmittedName(String(formData.get("name") ?? ""));
-    setSubmittedEmail(String(formData.get("email") ?? ""));
-    setStep("verification");
+    const name = String(formData.get("name") ?? "");
+    const email = String(formData.get("email") ?? "");
+
+    setStatus("");
+    setIsSubmitting(true);
+    try {
+      await requestEmailVerification(name, email);
+      setSubmittedName(name);
+      setSubmittedEmail(email);
+      setStep("verification");
+    } catch (error) {
+      setStatus(
+        `Unable to send verification code: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handleUseDifferentEmail() {
+    setStatus("");
     setStep("credentials");
   }
 
@@ -121,6 +139,15 @@ export function SignInPage() {
         />
       ) : (
         <section className="auth-card" aria-labelledby="sign-in-heading">
+          {status && (
+            <p
+              className="auth-status auth-status-top"
+              role="status"
+              aria-live="polite"
+            >
+              {status}
+            </p>
+          )}
           <header className="auth-header">
             <div className="auth-brand-mark" aria-hidden="true">
               <Sparkles size={20} strokeWidth={1.8} />
@@ -176,7 +203,11 @@ export function SignInPage() {
               </div>
             </div>
 
-            <button className="auth-submit" type="submit">
+            <button
+              className="auth-submit"
+              type="submit"
+              disabled={isSubmitting}
+            >
               Sign In
               <span aria-hidden="true">→</span>
             </button>

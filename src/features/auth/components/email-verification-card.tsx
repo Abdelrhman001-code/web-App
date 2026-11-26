@@ -7,6 +7,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { MailCheck } from "lucide-react";
+import {
+  requestEmailVerification,
+  verifyEmailCode,
+} from "../services/auth-service";
 
 const CODE_LENGTH = 6;
 const NON_DIGIT = /\D/g;
@@ -28,6 +32,7 @@ export function EmailVerificationCard({
 }: EmailVerificationCardProps) {
   const [digits, setDigits] = useState<string[]>(createEmptyCode);
   const [status, setStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const codeFieldRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -100,29 +105,59 @@ export function EmailVerificationCard({
     focusCodeField(Math.min(startIndex + fillCount, CODE_LENGTH) - 1);
   }
 
-  function handleVerifySubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleVerifySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const firstEmptyIndex = digits.findIndex((digit) => !digit);
     if (firstEmptyIndex !== -1) {
-      setStatus("Enter the 5-digit code from your email to continue.");
+      setStatus("Enter the 6-digit code from your email to continue.");
       focusCodeField(firstEmptyIndex);
       return;
     }
-    setStatus(
-      "Email verification is not connected yet. Please check back soon.",
-    );
+
+    setStatus("");
+    setIsSubmitting(true);
+    try {
+      await verifyEmailCode(email, digits.join(""));
+      setStatus("Email verification successful.");
+    } catch (error) {
+      setStatus(
+        `Email verification failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  function handleResendClick() {
-    setDigits(createEmptyCode());
-    setStatus(`A new code has been sent to ${email}.`);
-    focusCodeField(0);
+  async function handleResendClick() {
+    setStatus("");
+    setIsSubmitting(true);
+    try {
+      await requestEmailVerification(name, email);
+      setDigits(createEmptyCode());
+      setStatus(`A new code has been sent to ${email}.`);
+      focusCodeField(0);
+    } catch (error) {
+      setStatus(
+        `Unable to resend verification code: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const firstName = name.trim().split(/\s+/)[0];
 
   return (
     <section className="auth-card" aria-labelledby="email-verification-heading">
+      {status && (
+        <p
+          className="auth-status auth-status-top"
+          role="status"
+          aria-live="polite"
+        >
+          {status}
+        </p>
+      )}
       <header className="auth-header">
         <div className="auth-brand-mark" aria-hidden="true">
           <MailCheck size={20} strokeWidth={1.8} />
@@ -145,7 +180,11 @@ export function EmailVerificationCard({
               ref={(element) => {
                 codeFieldRefs.current[index] = element;
               }}
-              className={`auth-otp-field${digit ? " auth-otp-field-filled" : ""}`}
+              className={
+                digit
+                  ? "auth-otp-field auth-otp-field-filled"
+                  : "auth-otp-field"
+              }
               style={{ animationDelay: `${120 + index * 45}ms` }}
               type="text"
               inputMode="numeric"
@@ -163,13 +202,10 @@ export function EmailVerificationCard({
           ))}
         </div>
 
-        <button className="auth-submit" type="submit">
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
           Verify Email
           <span aria-hidden="true">→</span>
         </button>
-        <p className="auth-status" role="status" aria-live="polite">
-          {status}
-        </p>
       </form>
 
       <footer className="auth-footer">
@@ -177,6 +213,7 @@ export function EmailVerificationCard({
         <button
           className="auth-footer-button"
           type="button"
+          disabled={isSubmitting}
           onClick={handleResendClick}
         >
           Resend code
