@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Web App Starter",
-  description: "Reusable Next.js starter template",
+  title: "Sign In | Support AI Manager",
+  description: "Sign in to your Support AI Manager account.",
 };
 
 export default function RootLayout({
