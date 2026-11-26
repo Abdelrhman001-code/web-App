@@ -8,7 +8,7 @@ import {
 } from "react";
 import { MailCheck } from "lucide-react";
 
-const CODE_LENGTH = 5;
+const CODE_LENGTH = 6;
 const NON_DIGIT = /\D/g;
 
 type EmailVerificationCardProps = {
@@ -131,8 +131,8 @@ export function EmailVerificationCard({
         <h1 id="email-verification-heading">Verify your email</h1>
         <p className="auth-subtitle">
           {firstName
-            ? `Hi ${firstName}. We sent a 5-digit code to `
-            : "We sent a 5-digit code to "}
+            ? `Hi ${firstName}. We sent a 6-digit code to `
+            : "We sent a 6-digit code to "}
           <span className="auth-email-emphasis">{email}</span>.
         </p>
       </header>

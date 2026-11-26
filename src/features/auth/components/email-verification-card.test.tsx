@@ -13,7 +13,7 @@ describe("EmailVerificationCard", () => {
     );
 
     expect(
-      screen.getByText(/Hi Taylor\. We sent a 5-digit code/),
+      screen.getByText(/Hi Taylor\. We sent a 6-digit code/),
     ).toBeInTheDocument();
     expect(screen.getByText("taylor@example.com")).toBeInTheDocument();
     expect(
@@ -31,14 +31,14 @@ describe("EmailVerificationCard", () => {
       />,
     );
 
-    const codeFields = [1, 2, 3, 4, 5].map((digit) =>
-      screen.getByLabelText(`Digit ${digit} of 5`),
+    const codeFields = [1, 2, 3, 4, 5 , 6].map((digit) =>
+      screen.getByLabelText(`Digit ${digit} of 6`),
     );
     codeFields.forEach((field) => {
       fireEvent.change(field, { target: { value: "4" } });
     });
 
-    expect(codeFields[4]).toHaveFocus();
+    expect(codeFields[5]).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
 
     expect(screen.getByRole("status").textContent).toBe(
@@ -75,10 +75,10 @@ describe("EmailVerificationCard", () => {
       />,
     );
 
-    const codeFields = [1, 2, 3, 4, 5].map((digit) =>
-      screen.getByLabelText(`Digit ${digit} of 5`),
+    const codeFields = [1, 2, 3, 4, 5 , 6].map((digit) =>
+      screen.getByLabelText(`Digit ${digit} of 6`),
     );
-    fireEvent.paste(screen.getByLabelText("Digit 3 of 5"), {
+    fireEvent.paste(screen.getByLabelText("Digit 3 of 6"), {
       clipboardData: { getData: () => "92831" },
     });
 
@@ -87,6 +87,7 @@ describe("EmailVerificationCard", () => {
     expect(codeFields[2]).toHaveValue("8");
     expect(codeFields[3]).toHaveValue("3");
     expect(codeFields[4]).toHaveValue("1");
+    expect(codeFields[5]).toHaveValue("4");
 
     fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
 
