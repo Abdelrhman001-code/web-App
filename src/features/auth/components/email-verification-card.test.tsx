@@ -45,7 +45,7 @@ describe("EmailVerificationCard", () => {
     expect(screen.getByLabelText("Digit 1 of 6")).toHaveFocus();
   });
 
-  it("advances through the fields and submits a complete code to Supabase", async () => {
+  it("automatically verifies a complete code and redirects after the success animation", async () => {
     render(
       <EmailVerificationCard
         email="taylor@example.com"
@@ -63,15 +63,27 @@ describe("EmailVerificationCard", () => {
 
     expect(codeFields[5]).toHaveFocus();
     expect(codeFields[0]).toHaveClass("auth-otp-field-filled");
-    fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
 
     await waitFor(() => {
       expect(verifyEmailCode).toHaveBeenCalledWith(
         "taylor@example.com",
         "444444",
       );
-      expect(routerReplace).toHaveBeenCalledWith("/dashboard");
+      expect(
+        screen.getByRole("group", { name: "Verification code" }),
+      ).toHaveClass("auth-otp-success");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Email verified. Redirecting...",
+      );
     });
+    expect(routerReplace).not.toHaveBeenCalled();
+
+    await waitFor(
+      () => {
+        expect(routerReplace).toHaveBeenCalledWith("/dashboard");
+      },
+      { timeout: 2000 },
+    );
   });
 
   it("displays the Supabase verification failure at the top of the card", async () => {
@@ -91,12 +103,14 @@ describe("EmailVerificationCard", () => {
         target: { value: "4" },
       });
     }
-    fireEvent.click(screen.getByRole("button", { name: "Verify Email" }));
 
-    const status = await screen.findByRole("status");
+    const status = await screen.findByRole("alert");
     expect(status).toHaveTextContent(
-      "Email verification failed: Token has expired or is invalid",
+      "The code is incorrect or expired. Please check it and try again.",
     );
+    expect(
+      screen.getByRole("group", { name: "Verification code" }),
+    ).toHaveClass("auth-otp-error");
     expect(
       status.compareDocumentPosition(
         screen.getByRole("heading", { name: "Verify your email" }),
@@ -125,7 +139,7 @@ describe("EmailVerificationCard", () => {
     expect(screen.getByLabelText("Digit 2 of 6")).toHaveFocus();
   });
 
-  it("fills every field from a pasted code and clears them after a successful resend", async () => {
+  it("fills fields from a partial paste and clears them after a successful resend", async () => {
     render(
       <EmailVerificationCard
         email="taylor@example.com"
@@ -138,15 +152,15 @@ describe("EmailVerificationCard", () => {
       screen.getByLabelText(`Digit ${digit} of 6`),
     );
     fireEvent.paste(screen.getByLabelText("Digit 3 of 6"), {
-      clipboardData: { getData: () => "928314" },
+      clipboardData: { getData: () => "928" },
     });
 
-    expect(codeFields[0]).toHaveValue("9");
-    expect(codeFields[1]).toHaveValue("2");
-    expect(codeFields[2]).toHaveValue("8");
-    expect(codeFields[3]).toHaveValue("3");
-    expect(codeFields[4]).toHaveValue("1");
-    expect(codeFields[5]).toHaveValue("4");
+    expect(codeFields[0]).toHaveValue("");
+    expect(codeFields[1]).toHaveValue("");
+    expect(codeFields[2]).toHaveValue("9");
+    expect(codeFields[3]).toHaveValue("2");
+    expect(codeFields[4]).toHaveValue("8");
+    expect(codeFields[5]).toHaveValue("");
 
     fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
 
@@ -162,6 +176,37 @@ describe("EmailVerificationCard", () => {
     codeFields.forEach((field) => {
       expect(field).toHaveValue("");
     });
+  });
+
+  it("automatically verifies a complete code pasted into the first field", async () => {
+    render(
+      <EmailVerificationCard
+        email="taylor@example.com"
+        name="Taylor"
+        onUseDifferentEmail={vi.fn()}
+      />,
+    );
+
+    fireEvent.paste(screen.getByLabelText("Digit 4 of 6"), {
+      clipboardData: { getData: () => "928314" },
+    });
+
+    await waitFor(() => {
+      expect(verifyEmailCode).toHaveBeenCalledWith(
+        "taylor@example.com",
+        "928314",
+      );
+      expect(
+        screen.getByRole("group", { name: "Verification code" }),
+      ).toHaveClass("auth-otp-success");
+    });
+
+    await waitFor(
+      () => {
+        expect(routerReplace).toHaveBeenCalledWith("/dashboard");
+      },
+      { timeout: 2000 },
+    );
   });
 
   it("signals the parent when the user wants a different email", () => {

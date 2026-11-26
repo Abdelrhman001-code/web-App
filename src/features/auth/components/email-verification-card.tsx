@@ -15,6 +15,9 @@ import {
 
 const CODE_LENGTH = 6;
 const NON_DIGIT = /\D/g;
+const SUCCESS_REDIRECT_DELAY_MS = 1000;
+
+type VerificationFeedback = "success" | "error" | null;
 
 type EmailVerificationCardProps = {
   email: string;
@@ -35,7 +38,9 @@ export function EmailVerificationCard({
   const [digits, setDigits] = useState<string[]>(createEmptyCode);
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<VerificationFeedback>(null);
   const codeFieldRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     codeFieldRefs.current[0]?.focus();
@@ -55,8 +60,13 @@ export function EmailVerificationCard({
     const nextDigits = [...digits];
     nextDigits[index] = digit;
     setDigits(nextDigits);
+    setStatus("");
+    setFeedback(null);
     if (digit && index < CODE_LENGTH - 1) {
       focusCodeField(index + 1);
+    }
+    if (nextDigits.every(Boolean)) {
+      void verifyCode(nextDigits.join(""));
     }
   }
 
@@ -76,6 +86,8 @@ export function EmailVerificationCard({
         return;
       }
       setDigits(nextDigits);
+      setStatus("");
+      setFeedback(null);
     } else if (event.key === "ArrowLeft" && index > 0) {
       event.preventDefault();
       focusCodeField(index - 1);
@@ -104,7 +116,46 @@ export function EmailVerificationCard({
       nextDigits[startIndex + offset] = pastedDigits[offset];
     }
     setDigits(nextDigits);
+    setStatus("");
+    setFeedback(null);
     focusCodeField(Math.min(startIndex + fillCount, CODE_LENGTH) - 1);
+    if (nextDigits.every(Boolean)) {
+      void verifyCode(nextDigits.join(""));
+    }
+  }
+
+  async function verifyCode(code: string) {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setStatus("");
+    setFeedback(null);
+    try {
+      await verifyEmailCode(email, code);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const isInvalidCode = /token|otp|code|invalid|expired/i.test(message);
+      setFeedback("error");
+      setStatus(
+        isInvalidCode
+          ? "The code is incorrect or expired. Please check it and try again."
+          : `Unable to verify the code: ${message}`,
+      );
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      return;
+    }
+
+    setFeedback("success");
+    setStatus("Email verified. Redirecting...");
+    window.setTimeout(() => {
+      router.replace("/dashboard");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }, SUCCESS_REDIRECT_DELAY_MS);
   }
 
   async function handleVerifySubmit(event: FormEvent<HTMLFormElement>) {
@@ -115,23 +166,17 @@ export function EmailVerificationCard({
       focusCodeField(firstEmptyIndex);
       return;
     }
-
-    setStatus("");
-    setIsSubmitting(true);
-    try {
-      await verifyEmailCode(email, digits.join(""));
-      router.replace("/dashboard");
-    } catch (error) {
-      setStatus(
-        `Email verification failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+    void verifyCode(digits.join(""));
   }
 
   async function handleResendClick() {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
+    isSubmittingRef.current = true;
     setStatus("");
+    setFeedback(null);
     setIsSubmitting(true);
     try {
       await requestEmailVerification(name, email);
@@ -143,6 +188,7 @@ export function EmailVerificationCard({
         `Unable to resend verification code: ${error instanceof Error ? error.message : String(error)}`,
       );
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -153,9 +199,9 @@ export function EmailVerificationCard({
     <section className="auth-card" aria-labelledby="email-verification-heading">
       {status && (
         <p
-          className="auth-status auth-status-top"
-          role="status"
-          aria-live="polite"
+          className={`auth-status auth-status-top${feedback ? ` auth-status-${feedback}` : ""}`}
+          role={feedback === "error" ? "alert" : "status"}
+          aria-live={feedback === "error" ? "assertive" : "polite"}
         >
           {status}
         </p>
@@ -175,7 +221,11 @@ export function EmailVerificationCard({
       </header>
 
       <form className="auth-form" onSubmit={handleVerifySubmit}>
-        <div className="auth-otp" role="group" aria-label="Verification code">
+        <div
+          className={`auth-otp${feedback ? ` auth-otp-${feedback}` : ""}`}
+          role="group"
+          aria-label="Verification code"
+        >
           {digits.map((digit, index) => (
             <input
               key={`code-digit-${index}`}
@@ -194,6 +244,7 @@ export function EmailVerificationCard({
               maxLength={1}
               aria-label={`Digit ${index + 1} of ${CODE_LENGTH}`}
               value={digit}
+              disabled={isSubmitting}
               onFocus={(event) => event.currentTarget.select()}
               onChange={(event) =>
                 handleCodeFieldChange(index, event.currentTarget.value)
@@ -224,6 +275,7 @@ export function EmailVerificationCard({
         <button
           className="auth-footer-button"
           type="button"
+          disabled={isSubmitting}
           onClick={onUseDifferentEmail}
         >
           Use a different email

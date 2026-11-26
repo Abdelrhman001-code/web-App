@@ -295,6 +295,30 @@ body {
   box-shadow: 0 0 0 3px rgb(49 94 219 / 12%);
 }
 
+.auth-otp-success .auth-otp-field {
+  border-color: #34a873;
+  background: #ecfdf3;
+  color: #067647;
+  animation-name: auth-otp-success-wave;
+  animation-duration: 560ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.auth-otp-error {
+  animation: auth-otp-shake 520ms ease-in-out;
+}
+
+.auth-otp-error .auth-otp-field {
+  border-color: #f04438;
+  background: #fff1f0;
+  color: #b42318;
+  animation-name: auth-otp-error-wave;
+  animation-duration: 520ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
 .auth-email-emphasis {
   color: #344054;
   font-weight: 600;
@@ -361,6 +385,14 @@ body {
 
 .auth-status-top {
   margin: 0 0 16px;
+}
+
+.auth-status-success {
+  color: #067647;
+}
+
+.auth-status-error {
+  color: #b42318;
 }
 
 .auth-footer {
@@ -434,6 +466,57 @@ body {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.96);
+  }
+
+  @keyframes auth-otp-success-wave {
+    0% {
+      box-shadow: 0 0 0 0 rgb(18 183 106 / 0%);
+      transform: scale(1);
+    }
+
+    45% {
+      box-shadow: 0 0 0 8px rgb(18 183 106 / 22%);
+      transform: scale(1.1);
+    }
+
+    100% {
+      box-shadow: 0 0 0 14px rgb(18 183 106 / 0%);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes auth-otp-error-wave {
+    0% {
+      box-shadow: 0 0 0 0 rgb(240 68 56 / 0%);
+      transform: scale(1);
+    }
+
+    45% {
+      box-shadow: 0 0 0 7px rgb(240 68 56 / 18%);
+      transform: scale(1.06);
+    }
+
+    100% {
+      box-shadow: 0 0 0 12px rgb(240 68 56 / 0%);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes auth-otp-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
   }
 
   to {
