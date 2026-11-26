@@ -3,6 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requestEmailVerification } from "../services/auth-service";
 import { SignInPage } from "./sign-in-page";
 
+const { routerReplace } = vi.hoisted(() => ({
+  routerReplace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: routerReplace }),
+}));
+
 vi.mock("../services/auth-service", () => ({
   requestEmailVerification: vi.fn(),
   verifyEmailCode: vi.fn(),

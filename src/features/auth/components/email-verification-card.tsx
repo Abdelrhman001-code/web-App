@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { MailCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   requestEmailVerification,
   verifyEmailCode,
@@ -30,6 +31,7 @@ export function EmailVerificationCard({
   name,
   onUseDifferentEmail,
 }: EmailVerificationCardProps) {
+  const router = useRouter();
   const [digits, setDigits] = useState<string[]>(createEmptyCode);
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,7 +120,7 @@ export function EmailVerificationCard({
     setIsSubmitting(true);
     try {
       await verifyEmailCode(email, digits.join(""));
-      setStatus("Email verification successful.");
+      router.replace("/dashboard");
     } catch (error) {
       setStatus(
         `Email verification failed: ${error instanceof Error ? error.message : String(error)}`,

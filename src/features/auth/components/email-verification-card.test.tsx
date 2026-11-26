@@ -6,6 +6,14 @@ import {
 } from "../services/auth-service";
 import { EmailVerificationCard } from "./email-verification-card";
 
+const { routerReplace } = vi.hoisted(() => ({
+  routerReplace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: routerReplace }),
+}));
+
 vi.mock("../services/auth-service", () => ({
   requestEmailVerification: vi.fn(),
   verifyEmailCode: vi.fn(),
@@ -13,6 +21,7 @@ vi.mock("../services/auth-service", () => ({
 
 describe("EmailVerificationCard", () => {
   beforeEach(() => {
+    routerReplace.mockReset();
     vi.mocked(requestEmailVerification).mockResolvedValue(undefined);
     vi.mocked(verifyEmailCode).mockResolvedValue(undefined);
   });
@@ -61,9 +70,7 @@ describe("EmailVerificationCard", () => {
         "taylor@example.com",
         "444444",
       );
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Email verification successful.",
-      );
+      expect(routerReplace).toHaveBeenCalledWith("/dashboard");
     });
   });
 
@@ -95,6 +102,7 @@ describe("EmailVerificationCard", () => {
         screen.getByRole("heading", { name: "Verify your email" }),
       ),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(routerReplace).not.toHaveBeenCalled();
   });
 
   it("asks for the missing digits when the code is incomplete", () => {

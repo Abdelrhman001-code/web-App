@@ -18,6 +18,25 @@ body {
   min-height: 100vh;
 }
 
+.dashboard-page {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  background: #fff;
+}
+
+.dashboard-title {
+  margin: 0;
+  background: linear-gradient(120deg, #315edb, #7c3aed 52%, #ec4899);
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(3rem, 10vw, 6rem);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  -webkit-text-fill-color: transparent;
+}
+
 .auth-page {
   position: relative;
   isolation: isolate;
