@@ -451,7 +451,7 @@ body {
   }
 
   50% {
-    transform: translate3d(-2%, 5%, 0) scale(1.12);
+    transform: translate3d(-2%, 5%, 0) scale(2.12);
   }
 
   75% {
