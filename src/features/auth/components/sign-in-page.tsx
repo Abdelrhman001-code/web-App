@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mail, Sparkles, UserRound } from "lucide-react";
+import { EmailVerificationCard } from "./email-verification-card";
 
 type BackgroundParticle = {
   id: string;
@@ -62,12 +63,30 @@ const backgroundParticles: readonly BackgroundParticle[] = [
   },
 ];
 
+type AuthStep = "credentials" | "verification";
+
 export function SignInPage() {
-  const [message, setMessage] = useState("");
+  const [step, setStep] = useState<AuthStep>("credentials");
+  const [submittedName, setSubmittedName] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState("");
+  const fullNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (step === "credentials") {
+      fullNameInputRef.current?.focus();
+    }
+  }, [step]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("Sign-in is not connected yet. Please check back soon.");
+    const formData = new FormData(event.currentTarget);
+    setSubmittedName(String(formData.get("name") ?? ""));
+    setSubmittedEmail(String(formData.get("email") ?? ""));
+    setStep("verification");
+  }
+
+  function handleUseDifferentEmail() {
+    setStep("credentials");
   }
 
   return (
@@ -94,71 +113,81 @@ export function SignInPage() {
         </div>
       </div>
 
-      <section className="auth-card" aria-labelledby="sign-in-heading">
-        <header className="auth-header">
-          <div className="auth-brand-mark" aria-hidden="true">
-            <Sparkles size={20} strokeWidth={1.8} />
-          </div>
-          <p className="auth-brand-name">Support AI Manager</p>
-          <h1 id="sign-in-heading">Welcome back</h1>
-          <p className="auth-subtitle">Sign in to continue to your account.</p>
-        </header>
-
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <div className="auth-field">
-            <label htmlFor="full-name">Full Name</label>
-            <div className="auth-input-wrap">
-              <UserRound
-                className="auth-input-icon"
-                size={18}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <input
-                id="full-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Enter your full name"
-                required
-              />
+      {step === "verification" ? (
+        <EmailVerificationCard
+          email={submittedEmail}
+          name={submittedName}
+          onUseDifferentEmail={handleUseDifferentEmail}
+        />
+      ) : (
+        <section className="auth-card" aria-labelledby="sign-in-heading">
+          <header className="auth-header">
+            <div className="auth-brand-mark" aria-hidden="true">
+              <Sparkles size={20} strokeWidth={1.8} />
             </div>
-          </div>
+            <p className="auth-brand-name">Support AI Manager</p>
+            <h1 id="sign-in-heading">Welcome back</h1>
+            <p className="auth-subtitle">
+              Sign in to continue to your account.
+            </p>
+          </header>
 
-          <div className="auth-field">
-            <label htmlFor="email-address">Email Address</label>
-            <div className="auth-input-wrap">
-              <Mail
-                className="auth-input-icon"
-                size={18}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <input
-                id="email-address"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="name@example.com"
-                required
-              />
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label htmlFor="full-name">Full Name</label>
+              <div className="auth-input-wrap">
+                <UserRound
+                  className="auth-input-icon"
+                  size={18}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <input
+                  ref={fullNameInputRef}
+                  id="full-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Enter your full name"
+                  defaultValue={submittedName}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <button className="auth-submit" type="submit">
-            Sign In
-            <span aria-hidden="true">→</span>
-          </button>
-          <p className="auth-status" role="status" aria-live="polite">
-            {message}
-          </p>
-        </form>
+            <div className="auth-field">
+              <label htmlFor="email-address">Email Address</label>
+              <div className="auth-input-wrap">
+                <Mail
+                  className="auth-input-icon"
+                  size={18}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <input
+                  id="email-address"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  defaultValue={submittedEmail}
+                  required
+                />
+              </div>
+            </div>
 
-        <footer className="auth-footer">
-          <span>Don&apos;t have an account?</span>
-          <a href="#sign-up">Sign up</a>
-        </footer>
-      </section>
+            <button className="auth-submit" type="submit">
+              Sign In
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <footer className="auth-footer">
+            <span>Don&apos;t have an account?</span>
+            <a href="#sign-up">Sign up</a>
+          </footer>
+        </section>
+      )}
 
       <p className="auth-page-note">A calmer way to support your customers.</p>
     </main>
