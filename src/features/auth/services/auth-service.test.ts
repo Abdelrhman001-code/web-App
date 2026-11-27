@@ -1,21 +1,51 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requestEmailVerification, verifyEmailCode } from "./auth-service";
+import {
+  requestEmailVerification,
+  signInWithGoogle,
+  verifyEmailCode,
+} from "./auth-service";
 
-const { signInWithOtp, verifyOtp } = vi.hoisted(() => ({
+const { signInWithOAuth, signInWithOtp, verifyOtp } = vi.hoisted(() => ({
+  signInWithOAuth: vi.fn(),
   signInWithOtp: vi.fn(),
   verifyOtp: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => ({
-    auth: { signInWithOtp, verifyOtp },
+    auth: { signInWithOAuth, signInWithOtp, verifyOtp },
   }),
 }));
 
 describe("auth-service", () => {
   beforeEach(() => {
+    signInWithOAuth.mockReset().mockResolvedValue({ error: null });
     signInWithOtp.mockReset().mockResolvedValue({ error: null });
     verifyOtp.mockReset().mockResolvedValue({ error: null });
+  });
+
+  it("starts Google OAuth and returns to the current app origin", async () => {
+    await signInWithGoogle();
+
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: new URL(
+          "/auth/callback",
+          window.location.origin,
+        ).toString(),
+      },
+    });
+  });
+
+  it("surfaces Google OAuth errors to the caller", async () => {
+    signInWithOAuth.mockResolvedValue({
+      error: new Error("Google sign-in is unavailable"),
+    });
+
+    await expect(signInWithGoogle()).rejects.toThrow(
+      "Google sign-in is unavailable",
+    );
   });
 
   it("requests an email OTP with the user's name in auth metadata", async () => {

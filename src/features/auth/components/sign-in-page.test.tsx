@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requestEmailVerification } from "../services/auth-service";
+import {
+  requestEmailVerification,
+  signInWithGoogle,
+} from "../services/auth-service";
 import { SignInPage } from "./sign-in-page";
 
 const { routerReplace } = vi.hoisted(() => ({
@@ -13,12 +16,42 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("../services/auth-service", () => ({
   requestEmailVerification: vi.fn(),
+  signInWithGoogle: vi.fn(),
   verifyEmailCode: vi.fn(),
 }));
 
 describe("SignInPage", () => {
   beforeEach(() => {
     vi.mocked(requestEmailVerification).mockResolvedValue(undefined);
+    vi.mocked(signInWithGoogle).mockResolvedValue(undefined);
+  });
+
+  it("starts Google sign-in from its dedicated button", async () => {
+    render(<SignInPage />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+
+    await waitFor(() => {
+      expect(signInWithGoogle).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("shows Google sign-in errors without leaving the sign-in page", async () => {
+    vi.mocked(signInWithGoogle).mockRejectedValue(
+      new Error("Provider is not configured"),
+    );
+    render(<SignInPage />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Unable to sign in with Google: Provider is not configured",
+    );
+    expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
   });
 
   it("requests a code and shows the email verification card after submitting", async () => {
